@@ -1,4 +1,5 @@
-import streamlit as st
+
+   import streamlit as st
 from google import genai
 
 st.set_page_config(page_title="LAWETECH Fruit Drama Studio", layout="wide")
@@ -29,6 +30,18 @@ Développe la Partie 1 complète en respectant strictement :
 3. LES IMAGES DE SCÈNE DANS L'ORDRE (Scène 1 à Scène 8+)
 4. LES SCÈNES VIDÉO DANS L'ORDRE (Scène Vidéo 1 à Scène Vidéo 8+)"""
 
+def generer_texte(cle_api, contenu):
+    client = genai.Client(api_key=cle_api.strip())
+    modeles = ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash-lite"]
+    derniere_erreur = None
+    for m in modeles:
+        try:
+            res = client.models.generate_content(model=m, contents=contenu)
+            return res.text
+        except Exception as e:
+            derniere_erreur = e
+    raise derniere_erreur
+
 st.title("🎬 LAWETECH Fruit Drama — Studio Automatisé")
 
 with st.sidebar:
@@ -44,23 +57,23 @@ if "idees" not in st.session_state:
 if "partie1" not in st.session_state:
     st.session_state.partie1 = ""
 
-# Étape 1 : Générer les 10 idées
 if st.button("🚀 Étape 1 : Générer les 10 idées de séries", type="primary"):
     if not api_key:
         st.error("Colle d'abord ta clé API Google AI Studio dans le menu à gauche.")
     else:
         with st.spinner("Génération des 10 concepts viraux en cours..."):
-            client = genai.Client(api_key=api_key)
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=f"{META_PROMPT}\n\nExécute uniquement l'ÉTAPE 1 maintenant."
-            )
-            st.session_state.idees = response.text
+            try:
+                st.session_state.idees = generer_texte(
+                    api_key,
+                    f"{META_PROMPT}\n\nExécute uniquement l'ÉTAPE 1 maintenant."
+                )
+            except Exception as e:
+                st.error(f"Erreur Google API : {e}")
 
 if st.session_state.idees:
     st.subheader("📋 Choisis ton histoire")
     st.markdown(st.session_state.idees)
-    
+
     st.divider()
     col1, col2 = st.columns([1, 2])
     with col1:
@@ -75,18 +88,16 @@ if st.session_state.idees:
             st.error("Colle d'abord ta clé API Google AI Studio dans le menu à gauche.")
         else:
             with st.spinner("Écriture du scénario, des fiches personnages, des prompts images et des prompts Veo 3.1..."):
-                client = genai.Client(api_key=api_key)
-                prompt_p1 = (
-                    f"{META_PROMPT}\n\n"
-                    f"Voici les 10 idées proposées :\n{st.session_state.idees}\n\n"
-                    f"Je choisis le numéro {choix}. Langue souhaitée : {langue}.\n"
-                    f"Exécute maintenant les ÉTAPES 2 et 3 complètes pour la Partie 1."
-                )
-                response = client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=prompt_p1
-                )
-                st.session_state.partie1 = response.text
+                try:
+                    prompt_p1 = (
+                        f"{META_PROMPT}\n\n"
+                        f"Voici les 10 idées proposées :\n{st.session_state.idees}\n\n"
+                        f"Je choisis le numéro {choix}. Langue souhaitée : {langue}.\n"
+                        f"Exécute maintenant les ÉTAPES 2 et 3 complètes pour la Partie 1."
+                    )
+                    st.session_state.partie1 = generer_texte(api_key, prompt_p1)
+                except Exception as e:
+                    st.error(f"Erreur Google API : {e}")
 
 if st.session_state.partie1:
     st.divider()

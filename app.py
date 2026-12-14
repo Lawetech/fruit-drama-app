@@ -31,15 +31,15 @@ Développe la Partie 1 complète en respectant strictement :
 
 def generer_texte(cle_api, contenu):
     client = genai.Client(api_key=cle_api.strip())
-    modeles = ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash-lite"]
-    derniere_erreur = None
+    modeles = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
+    erreurs = []
     for m in modeles:
         try:
             res = client.models.generate_content(model=m, contents=contenu)
             return res.text
         except Exception as e:
-            derniere_erreur = e
-    raise derniere_erreur
+            erreurs.append(f"{m} : {e}")
+    raise Exception(" | ".join(erreurs))
 
 st.title("🎬 LAWETECH Fruit Drama — Studio Automatisé")
 
